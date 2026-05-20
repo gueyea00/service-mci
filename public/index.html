@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration - Tchad Service</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .section-page { display: none; }
+        .section-page.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .nav-btn.active { background-color: #1e293b; color: #facc15; font-weight: 600; border-right: 3px solid #facc15; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans h-screen overflow-hidden">
+    <!-- ECRAN DE CONNEXION -->
+    <div id="app-login" class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 z-50 absolute inset-0">
+        <div class="sm:mx-auto sm:w-full sm:max-w-md">
+            <div class="flex justify-center mb-6"><div class="w-16 h-16 bg-blue-600 rounded-2xl shadow-lg flex items-center justify-center"><i data-lucide="shield-check" class="text-white w-8 h-8"></i></div></div>
+            <h2 class="mt-2 text-center text-3xl font-extrabold text-slate-900">Espace Agent Tchad</h2>
+        </div>
+        <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+            <div class="bg-white py-8 px-4 shadow-xl sm:rounded-2xl border border-slate-100 sm:px-10">
+                <form id="loginForm" class="space-y-6" onsubmit="handleLogin(event)">
+                    <div id="login-error" class="hidden bg-red-50 text-red-600 p-3 rounded-lg text-sm text-center font-bold border border-red-200"></div>
+                    <div><label class="block text-sm font-bold text-slate-700">Identifiant</label><input id="login-user" required class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                    <div><label class="block text-sm font-bold text-slate-700">Mot de passe</label><input id="login-pass" type="password" required class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                    <button type="submit" class="w-full flex justify-center py-3 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors">Se connecter</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- APPLICATION DASHBOARD -->
+    <div id="app-dashboard" class="flex h-screen overflow-hidden hidden w-full">
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 shadow-xl z-20">
+        <div class="h-16 flex items-center px-6 bg-slate-950 text-white gap-3">
+            <i data-lucide="shield-check" class="text-yellow-400 w-7 h-7"></i>
+            <span class="font-bold text-lg tracking-tight">Tchad Service</span>
+        </div>
+        <div class="p-4 flex-1 overflow-y-auto">
+            <p class="px-3 text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 mt-2">Principal</p>
+            <button onclick="nav('dossiers', 'Registre des Dossiers')" id="nav-dossiers" class="nav-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-all mb-1">
+                <i data-lucide="folder-open" class="w-5 h-5"></i> Dossiers
+            </button>
+            
+            <p class="px-3 text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 mt-6">Configuration</p>
+            <button onclick="nav('services', 'Gestion des Services')" id="nav-services" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-all mb-1">
+                <i data-lucide="layers" class="w-5 h-5"></i> Services
+            </button>
+            <button onclick="nav('etapes', 'Configuration des Étapes')" id="nav-etapes" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-all mb-1">
+                <i data-lucide="git-merge" class="w-5 h-5"></i> Étapes (Workflow)
+            </button>
+            <button onclick="nav('roles', 'Gestion des Rôles')" id="nav-roles" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-all mb-1">
+                <i data-lucide="users" class="w-5 h-5"></i> Rôles
+            </button>
+            <button onclick="nav('permissions', 'Gestion des Permissions')" id="nav-permissions" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-all">
+                <i data-lucide="key" class="w-5 h-5"></i> Permissions
+            </button>
+            <button data-permission="MANAGE_USERS" onclick="nav('users', 'Gestion des Utilisateurs')" id="nav-users" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-all mt-1">
+                <i data-lucide="user-plus" class="w-5 h-5"></i> Utilisateurs
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col min-w-0 bg-slate-50">
+        <!-- Header -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0 z-10 shadow-sm">
+            <h2 id="pageTitle" class="text-xl font-bold text-slate-800">Registre des Dossiers</h2>
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden md:block">
+                    <p class="text-sm font-bold text-slate-900" id="header-username">Administrateur</p>
+                    <p class="text-xs text-blue-600 font-bold" id="header-role">Chargement...</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-slate-800 border-2 border-slate-400 text-white flex items-center justify-center font-bold text-lg shadow-sm"><i data-lucide="user" class="w-5 h-5"></i></div>
+                <button onclick="handleLogout()" class="text-red-500 hover:bg-red-50 p-2 rounded-full transition-colors ml-2" title="Se déconnecter"><i data-lucide="log-out" class="w-5 h-5"></i></button>
+            </div>
+        </header>
+
+        <!-- Dynamic Pages -->
+        <div class="flex-1 overflow-y-auto p-8">
+
+            <!-- PAGE 1 : DOSSIERS -->
+            <div id="page-dossiers" class="section-page active">
+                <div class="flex justify-between items-center mb-6">
+                    <p class="text-slate-500">Consultez et modifiez l'état d'avancement des plaintes citoyennes.</p>
+                    <button data-permission="CREATE_DOSSIER" onclick="openModal('createModal')" class="bg-blue-600 hover:bg-blue-700 shadow-md text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition-colors flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Nouveau Dossier
+                    </button>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Référence</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Déposant</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Sujet</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Statut</th>
+                                <th class="px-6 py-4 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dossiersTable" class="bg-white divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PAGE 1.5 : SERVICES -->
+            <div id="page-services" class="section-page">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm self-start">
+                        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i data-lucide="plus-square" class="text-blue-500 w-5 h-5"></i> Nouveau Service</h3>
+                        <form onsubmit="saveAdminData(event, 'services')" class="space-y-4">
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Nom du Service</label><input type="text" id="services-nom" placeholder="Ex: Service Juridique" required class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Description</label><input type="text" id="services-description" class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <button data-permission="MANAGE_SERVICES" type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg font-bold text-sm shadow-md transition-all">Créer le service</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <table class="w-full text-sm text-left"><thead class="bg-slate-50 text-slate-500 uppercase text-xs"><tr><th class="px-6 py-4">ID</th><th class="px-6 py-4">Nom</th><th class="px-6 py-4">Parcours</th></tr></thead><tbody id="table-services" class="divide-y divide-slate-100"></tbody></table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 2 : ETAPES -->
+            <div id="page-etapes" class="section-page">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm self-start">
+                        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i data-lucide="plus-circle" class="text-blue-500 w-5 h-5"></i> Ajouter une Étape</h3>
+                        <form onsubmit="saveAdminData(event, 'etapes')" class="space-y-4">
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Nom de l'étape</label><input type="text" id="etapes-nom" required class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Description</label><input type="text" id="etapes-description" class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Ordre d'exécution</label><input type="number" id="etapes-ordre" value="1" class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <button data-permission="MANAGE_ETAPES" type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg font-bold text-sm shadow-md transition-all">Enregistrer l'étape</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <table class="w-full text-sm text-left"><thead class="bg-slate-50 text-slate-500 uppercase text-xs"><tr><th class="px-6 py-4">Ordre</th><th class="px-6 py-4">Nom</th><th class="px-6 py-4">Description</th></tr></thead><tbody id="table-etapes" class="divide-y divide-slate-100"></tbody></table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 3 : ROLES -->
+            <div id="page-roles" class="section-page">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm self-start">
+                        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i data-lucide="user-plus" class="text-blue-500 w-5 h-5"></i> Nouveau Rôle</h3>
+                        <form onsubmit="saveAdminData(event, 'roles')" class="space-y-4">
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Nom du rôle</label><input type="text" id="roles-nom" placeholder="Ex: Inspecteur" required class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Description</label><input type="text" id="roles-description" class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <button data-permission="MANAGE_ROLES" type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg font-bold text-sm shadow-md transition-all">Créer le rôle</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <table class="w-full text-sm text-left"><thead class="bg-slate-50 text-slate-500 uppercase text-xs"><tr><th class="px-6 py-4">ID</th><th class="px-6 py-4">Nom du Rôle</th><th class="px-6 py-4">Description</th></tr></thead><tbody id="table-roles" class="divide-y divide-slate-100"></tbody></table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 4 : PERMISSIONS -->
+            <div id="page-permissions" class="section-page">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm self-start">
+                        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i data-lucide="key-round" class="text-blue-500 w-5 h-5"></i> Nouvelle Permission</h3>
+                        <form onsubmit="saveAdminData(event, 'permissions')" class="space-y-4">
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Nom</label><input type="text" id="permissions-nom" placeholder="Ex: EDIT_DOSSIER" required class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Module ciblé</label>
+                                <select id="permissions-module" class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                                    <option value="Dossiers">Dossiers</option><option value="Paramètres">Paramètres</option><option value="Utilisateurs">Utilisateurs</option>
+                                </select>
+                            </div>
+                            <button data-permission="MANAGE_PERMISSIONS" type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg font-bold text-sm shadow-md transition-all">Créer permission</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <table class="w-full text-sm text-left"><thead class="bg-slate-50 text-slate-500 uppercase text-xs"><tr><th class="px-6 py-4">Clé Permission</th><th class="px-6 py-4">Module</th></tr></thead><tbody id="table-permissions" class="divide-y divide-slate-100"></tbody></table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 5 : UTILISATEURS -->
+            <div id="page-users" class="section-page">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm self-start">
+                        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i data-lucide="user-plus" class="text-blue-500 w-5 h-5"></i> Nouvel Utilisateur</h3>
+                        <form onsubmit="saveAdminData(event, 'users')" class="space-y-4">
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Identifiant</label><input type="text" id="users-username" required class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <div><label class="text-xs font-bold text-slate-600 uppercase">Mot de passe</label><input type="password" id="users-password" required class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500"></div>
+                            <div>
+                                <label class="text-xs font-bold text-slate-600 uppercase">Rôle (Profil)</label>
+                                <select id="users-role" class="w-full px-3 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Aucun (Accès restreint)</option>
+                                </select>
+                            </div>
+                            <button data-permission="MANAGE_USERS" type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg font-bold text-sm shadow-md transition-all">Créer le compte</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <table class="w-full text-sm text-left"><thead class="bg-slate-50 text-slate-500 uppercase text-xs"><tr><th class="px-6 py-4">Username</th><th class="px-6 py-4">Rôle ID</th></tr></thead><tbody id="table-users" class="divide-y divide-slate-100"></tbody></table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- Modal: Créer un dossier -->
+    <div id="createModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-8 m-4">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-slate-900">Enregistrer un dossier</h3>
+                <button onclick="closeModal('createModal')" class="text-slate-400 hover:text-red-500 transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <form id="createForm" onsubmit="submitDossier(event)" class="space-y-5">
+                <div class="grid grid-cols-2 gap-5">
+                    <div><label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nom</label><input type="text" id="inputNom" required class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></div>
+                    <div><label class="block text-xs font-bold text-slate-600 uppercase mb-1">Prénom</label><input type="text" id="inputPrenom" required class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></div>
+                </div>
+                <div><label class="block text-xs font-bold text-slate-600 uppercase mb-1">Sujet / Motif</label><input type="text" id="inputSujet" required class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></div>
+                <div><label class="block text-xs font-bold text-slate-600 uppercase mb-1">Entreprise / Cible concernée (Optionnel)</label><input type="text" id="inputCible" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></div>
+                <div class="pt-4"><button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg flex justify-center items-center gap-2"><i data-lucide="save" class="w-5 h-5"></i> Créer et Générer Référence</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Mettre à jour statut -->
+    <div id="statusModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 m-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Mettre à jour l'état</h3>
+                <button onclick="closeModal('statusModal')" class="text-slate-400 hover:text-red-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 mb-6">Modifier le dossier : <span id="modalRef" class="font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded"></span></p>
+            
+            <div id="dynamicStatusList" class="space-y-3">
+                <p class="text-sm text-slate-500 text-center py-4">Chargement des étapes configurées...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Gérer les Permissions d'un Rôle -->
+    <div id="rolePermsModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 m-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Permissions du Rôle</h3>
+                <button onclick="closeModal('rolePermsModal')" class="text-slate-400 hover:text-red-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 mb-6">Attribution des accès pour le rôle : <span id="modalRoleName" class="font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded"></span></p>
+            
+            <form id="rolePermsForm" onsubmit="submitRolePermissions(event)">
+                <input type="hidden" id="currentRoleId">
+                <div id="permissionsCheckboxList" class="space-y-2 mb-6 max-h-60 overflow-y-auto p-2 border border-slate-100 rounded-lg bg-slate-50">
+                    <p class="text-sm text-slate-500 text-center py-4">Chargement des permissions...</p>
+                </div>
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-lg flex justify-center items-center gap-2">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i> Sauvegarder les accès
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Gérer les Étapes d'un Service -->
+    <div id="serviceEtapesModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 m-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Parcours (Étapes)</h3>
+                <button onclick="closeModal('serviceEtapesModal')" class="text-slate-400 hover:text-red-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 mb-6">Workflow associé au : <span id="modalServiceName" class="font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded"></span></p>
+            
+            <form id="serviceEtapesForm" onsubmit="submitServiceEtapes(event)">
+                <input type="hidden" id="currentServiceId">
+                <div id="etapesCheckboxList" class="space-y-2 mb-6 max-h-60 overflow-y-auto p-2 border border-slate-100 rounded-lg bg-slate-50">
+                    <p class="text-sm text-slate-500 text-center py-4">Chargement des étapes...</p>
+                </div>
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-lg flex justify-center items-center gap-2">
+                    <i data-lucide="git-branch" class="w-5 h-5"></i> Sauvegarder le workflow
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Gérer les Acteurs d'une Étape -->
+    <div id="etapeRolesModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 m-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Acteurs Autorisés</h3>
+                <button onclick="closeModal('etapeRolesModal')" class="text-slate-400 hover:text-red-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 mb-6">Accès accordé pour l'étape : <span id="modalEtapeName" class="font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded"></span></p>
+            
+            <form id="etapeRolesForm" onsubmit="submitEtapeRoles(event)">
+                <input type="hidden" id="currentEtapeId">
+                <div id="rolesCheckboxList" class="space-y-2 mb-6 max-h-60 overflow-y-auto p-2 border border-slate-100 rounded-lg bg-slate-50">
+                    <p class="text-sm text-slate-500 text-center py-4">Chargement des rôles...</p>
+                </div>
+                <button data-permission="MANAGE_ETAPES" type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-lg flex justify-center items-center gap-2">
+                    <i data-lucide="users" class="w-5 h-5"></i> Sauvegarder les acteurs
+                </button>
+            </form>
+        </div>
+    </div>
+
+    </div> <!-- END APP DASHBOARD -->
+
+    <!-- Scripts JAVASCRIPT -->
+    <script>
+        lucide.createIcons();
+        let currentRef = '';
+        let currentUser = null;
+        let userPermissions = [];
+
+        // --- AUTHENTIFICATION ---
+        function checkAuth() {
+            const stored = localStorage.getItem('tchad_user');
+            if (stored) {
+                currentUser = JSON.parse(stored);
+                userPermissions = currentUser.permissions || [];
+                document.getElementById('app-login').classList.add('hidden');
+                document.getElementById('app-dashboard').classList.remove('hidden');
+                
+                document.getElementById('header-username').textContent = currentUser.username;
+                document.getElementById('header-role').textContent = currentUser.role_name;
+                
+                applyPermissions();
+                loadDossiers();
+            } else {
+                document.getElementById('app-login').classList.remove('hidden');
+                document.getElementById('app-dashboard').classList.add('hidden');
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const errBox = document.getElementById('login-error');
+            errBox.classList.add('hidden');
+            
+            try {
+                const res = await fetch('/v1/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('login-user').value,
+                        password: document.getElementById('login-pass').value
+                    })
+                });
+                
+                if (res.ok) {
+                    const userData = await res.json();
+                    localStorage.setItem('tchad_user', JSON.stringify(userData));
+                    checkAuth();
+                } else {
+                    const error = await res.json();
+                    errBox.textContent = error.error || "Identifiants incorrects";
+                    errBox.classList.remove('hidden');
+                }
+            } catch(err) {
+                console.error(err);
+                errBox.textContent = "Erreur de connexion au serveur.";
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('tchad_user');
+            checkAuth();
+        }
+
+        // --- GESTION DES PERMISSIONS (UI) ---
+        function applyPermissions() {
+            document.querySelectorAll('[data-permission]').forEach(el => {
+                const reqPerm = el.getAttribute('data-permission');
+                if (userPermissions.includes('*') || userPermissions.includes(reqPerm)) {
+                    el.style.display = ''; // Rendre visible
+                } else {
+                    el.style.display = 'none'; // Cacher l'élément
+                }
+            });
+        }
+
+        // --- NAVIGATION DASHBOARD ---
+        function nav(pageId, title) {
+            document.querySelectorAll('.section-page').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById('page-' + pageId).classList.add('active');
+            document.getElementById('nav-' + pageId).classList.add('active');
+            document.getElementById('pageTitle').textContent = title;
+
+            // Charger les données dynamiques si nécessaire
+            if(pageId === 'dossiers') loadDossiers();
+            else loadAdminData(pageId);
+        }
+
+        // --- MODALS ---
+        function openModal(id, ref = null) {
+            if(ref) { currentRef = ref; document.getElementById('modalRef').textContent = ref; }
+            document.getElementById(id).classList.remove('hidden');
+            document.getElementById(id).classList.add('flex');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        // --- DOSSIERS ---
+        function getBadge(status) {
+            // Affichage générique dynamique du statut
+            let color = "bg-slate-100 text-slate-800 border-slate-200";
+            if (status.toLowerCase().includes('traité') || status.toLowerCase().includes('resolu')) color = "bg-green-100 text-green-800 border-green-200";
+            else if (status.toLowerCase().includes('cours') || status.toLowerCase().includes('instruction')) color = "bg-blue-100 text-blue-800 border-blue-200";
+            else if (status.toLowerCase().includes('reçu') || status.toLowerCase().includes('nouveau') || status === 'recue') color = "bg-orange-100 text-orange-800 border-orange-200";
+            
+            return `<span class="px-3 py-1 rounded-full text-xs font-bold border shadow-sm ${color}">${status}</span>`;
+        }
+
+        async function openStatusModal(ref) {
+            currentRef = ref; 
+            document.getElementById('modalRef').textContent = ref;
+            
+            // Afficher la modale avec état de chargement
+            document.getElementById('statusModal').classList.remove('hidden');
+            document.getElementById('statusModal').classList.add('flex');
+            
+            try {
+                // 1. Récupérer les étapes configurées dynamiquement depuis la base de données
+                const res = await fetch('/v1/admin/etapes');
+                let etapes = await res.json();
+                const container = document.getElementById('dynamicStatusList');
+                
+                if (etapes.length === 0) {
+                    container.innerHTML = `<div class="p-4 bg-red-50 text-red-700 rounded-lg text-sm border border-red-200">⚠️ Aucune étape n'a été configurée. Allez dans "Configuration > Étapes" pour créer votre Workflow.</div>`;
+                    return;
+                }
+                
+                // 2. Trier par ordre d'exécution
+                etapes.sort((a, b) => a.ordre - b.ordre);
+                
+                // 3. Générer les boutons HTML pour chaque étape
+                container.innerHTML = etapes.map(etape => {
+                    let colorName = "blue";
+                    if(etape.ordre === 1) colorName = "orange";
+                    if(etape.ordre >= etapes.length && etapes.length > 1) colorName = "green";
+                    
+                    return `
+                    <button onclick="updateStatus('${etape.nom}')" class="w-full text-left px-5 py-4 rounded-xl border-2 border-${colorName}-200 bg-${colorName}-50 hover:bg-${colorName}-100 transition-colors flex items-center gap-4">
+                        <div class="w-4 h-4 rounded-full bg-${colorName}-500 shadow-sm"></div>
+                        <div>
+                            <div class="font-bold text-${colorName}-900 text-sm">Étape ${etape.ordre} : ${etape.nom}</div>
+                            <div class="text-xs text-${colorName}-700 mt-0.5">${etape.description || 'Changement de statut...'}</div>
+                        </div>
+                    </button>`;
+                }).join('');
+                
+            } catch(e) {
+                console.error(e);
+                document.getElementById('dynamicStatusList').innerHTML = '<p class="text-red-500 text-sm p-3">Erreur de chargement des étapes.</p>';
+            }
+        }
+
+        async function loadDossiers() {
+            try {
+                const res = await fetch('/v1/dossiers');
+                const data = await res.json();
+                const tbody = document.getElementById('dossiersTable');
+                if (data.length === 0) tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-10 text-center text-slate-500">Aucun dossier trouvé.</td></tr>';
+                else {
+                    tbody.innerHTML = data.map(d => `
+                        <tr class="hover:bg-slate-50">
+                            <td class="px-6 py-4"><div class="font-mono text-sm font-bold">${d.reference}</div><div class="text-xs text-slate-400">${new Date(d.dateCreation).toLocaleDateString()}</div></td>
+                            <td class="px-6 py-4"><div class="font-bold">${d.prenom} ${d.nom}</div></td>
+                            <td class="px-6 py-4"><div class="text-sm">${d.sujet}</div><div class="text-xs font-bold text-slate-400">${d.cible || ''}</div></td>
+                            <td class="px-6 py-4">${getBadge(d.status)}</td>
+                            <td class="px-6 py-4 text-right"><button data-permission="UPDATE_DOSSIER" onclick="openStatusModal('${d.reference}')" class="text-blue-600 bg-blue-50 px-3 py-1.5 rounded-md hover:bg-blue-100 font-bold text-xs inline-flex items-center gap-1">Changer <i data-lucide="chevron-down" class="w-3 h-3"></i></button></td>
+                        </tr>`).join('');
+                }
+                lucide.createIcons();
+                applyPermissions(); // Appliquer droits après rendu dynamique
+            } catch (e) { console.error(e); }
+        }
+
+        async function submitDossier(e) {
+            e.preventDefault();
+            const ref = "CNC-" + new Date().getFullYear() + "-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+            const payload = {
+                reference: ref,
+                nom: document.getElementById('inputNom').value,
+                prenom: document.getElementById('inputPrenom').value,
+                sujet: document.getElementById('inputSujet').value,
+                cible: document.getElementById('inputCible').value
+            };
+            try {
+                const res = await fetch('/v1/dossiers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (res.ok) { closeModal('createModal'); document.getElementById('createForm').reset(); loadDossiers(); }
+                else alert("Erreur de création");
+            } catch (err) { console.error(err); }
+        }
+
+        async function updateStatus(newStatus) {
+            try {
+                const res = await fetch(`/v1/dossiers/${currentRef}/statut`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: newStatus }) });
+                if (res.ok) { closeModal('statusModal'); loadDossiers(); }
+            } catch(e) { console.error(e); }
+        }
+
+        // --- GESTION ADMIN DYNAMIQUE (Etapes, Roles, Permissions) ---
+        async function loadAdminData(table) {
+            try {
+                const res = await fetch(`/v1/admin/${table}`);
+                const data = await res.json();
+                const tbody = document.getElementById('table-' + table);
+                
+                if (data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="3" class="px-6 py-6 text-center text-slate-500 text-sm italic">Aucune donnée trouvée dans ${table}.</td></tr>`;
+                    return;
+                }
+
+                if (table === 'services') {
+                    tbody.innerHTML = data.map(row => `<tr class="hover:bg-slate-50"><td class="px-6 py-3 font-mono text-xs">${row.id}</td><td class="px-6 py-3 font-bold text-slate-800">${row.nom}</td><td class="px-6 py-3 text-right"><button data-permission="MANAGE_SERVICES" onclick="openServiceEtapesModal(${row.id}, '${row.nom.replace(/'/g, "\\'")}')" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded inline-flex items-center gap-1"><i data-lucide="git-branch" class="w-3 h-3"></i> Gérer Étapes</button></td></tr>`).join('');
+                } else if (table === 'etapes') {
+                    tbody.innerHTML = data.map(row => `<tr class="hover:bg-slate-50"><td class="px-6 py-3 font-bold">${row.ordre}</td><td class="px-6 py-3 font-bold text-blue-700">${row.nom}</td><td class="px-6 py-3 text-right"><button data-permission="MANAGE_ETAPES" onclick="openEtapeRolesModal(${row.id}, '${row.nom.replace(/'/g, "\\'")}')" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded inline-flex items-center gap-1"><i data-lucide="users" class="w-3 h-3"></i> Gérer Acteurs</button></td></tr>`).join('');
+                } else if (table === 'roles') {
+                    tbody.innerHTML = data.map(row => `<tr class="hover:bg-slate-50"><td class="px-6 py-3 font-mono text-xs">${row.id}</td><td class="px-6 py-3 font-bold text-slate-800">${row.nom}</td><td class="px-6 py-3 text-right"><button data-permission="MANAGE_ROLES" onclick="openRolePermsModal(${row.id}, '${row.nom.replace(/'/g, "\\'")}')" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded inline-flex items-center gap-1"><i data-lucide="shield" class="w-3 h-3"></i> Gérer Accès</button></td></tr>`).join('');
+                    
+                    // Update user role select dropdown
+                    const userRoleSelect = document.getElementById('users-role');
+                    if (userRoleSelect) {
+                        userRoleSelect.innerHTML = '<option value="">Aucun (Accès restreint)</option>' + data.map(r => `<option value="${r.id}">${r.nom}</option>`).join('');
+                    }
+                } else if (table === 'permissions') {
+                    tbody.innerHTML = data.map(row => `<tr class="hover:bg-slate-50"><td class="px-6 py-3 font-bold text-red-600">${row.nom}</td><td class="px-6 py-3 font-medium bg-slate-100 inline-block m-2 px-2 rounded">${row.module || '-'}</td></tr>`).join('');
+                } else if (table === 'users') {
+                    tbody.innerHTML = data.map(row => `<tr class="hover:bg-slate-50"><td class="px-6 py-3 font-bold text-slate-900">${row.username}</td><td class="px-6 py-3 font-mono text-xs">${row.role_id || 'Super Admin'}</td></tr>`).join('');
+                }
+                lucide.createIcons();
+                applyPermissions(); // Appliquer droits après rendu dynamique
+            } catch(e) { console.error(e); }
+        }
+
+        async function openRolePermsModal(roleId, roleName) {
+            document.getElementById('currentRoleId').value = roleId;
+            document.getElementById('modalRoleName').textContent = roleName;
+            
+            const container = document.getElementById('permissionsCheckboxList');
+            container.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">Chargement...</p>';
+            openModal('rolePermsModal');
+
+            try {
+                // Fetch all available permissions
+                const resAll = await fetch('/v1/admin/permissions');
+                const allPerms = await resAll.json();
+                
+                // Fetch permissions already assigned to this role
+                const resRole = await fetch(`/v1/admin/roles/${roleId}/permissions`);
+                const rolePerms = await resRole.json(); // Array of permission IDs
+
+                if (allPerms.length === 0) {
+                    container.innerHTML = `<div class="p-4 bg-red-50 text-red-700 rounded-lg text-sm border border-red-200">⚠️ Aucune permission n'a été créée. Allez dans l'onglet Permissions.</div>`;
+                    return;
+                }
+
+                container.innerHTML = allPerms.map(p => `
+                    <label class="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-lg cursor-pointer hover:bg-blue-50 transition-colors">
+                        <input type="checkbox" name="role_perms" value="${p.id}" ${rolePerms.includes(p.id) ? 'checked' : ''} class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                        <div>
+                            <div class="font-bold text-sm text-slate-800">${p.nom}</div>
+                            <div class="text-xs text-slate-500">Module : ${p.module || 'Général'}</div>
+                        </div>
+                    </label>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+
+        async function submitRolePermissions(e) {
+            e.preventDefault();
+            const roleId = document.getElementById('currentRoleId').value;
+            const checkboxes = document.querySelectorAll('input[name="role_perms"]:checked');
+            const selectedPerms = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+            try {
+                const res = await fetch(`/v1/admin/roles/${roleId}/permissions`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ permissions: selectedPerms })
+                });
+                if (res.ok) closeModal('rolePermsModal');
+                else alert("Erreur lors de la sauvegarde des accès.");
+            } catch(e) { console.error(e); }
+        }
+
+        async function openServiceEtapesModal(serviceId, serviceName) {
+            document.getElementById('currentServiceId').value = serviceId;
+            document.getElementById('modalServiceName').textContent = serviceName;
+            
+            const container = document.getElementById('etapesCheckboxList');
+            container.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">Chargement...</p>';
+            openModal('serviceEtapesModal');
+
+            try {
+                const resAll = await fetch('/v1/admin/etapes');
+                const allEtapes = await resAll.json();
+                
+                const resService = await fetch(`/v1/admin/services/${serviceId}/etapes`);
+                const serviceEtapes = await resService.json();
+
+                if (allEtapes.length === 0) {
+                    container.innerHTML = `<div class="p-4 bg-red-50 text-red-700 rounded-lg text-sm border border-red-200">⚠️ Aucune étape n'a été créée.</div>`;
+                    return;
+                }
+
+                allEtapes.sort((a,b) => a.ordre - b.ordre);
+
+                container.innerHTML = allEtapes.map(e => `
+                    <label class="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-lg cursor-pointer hover:bg-blue-50 transition-colors">
+                        <input type="checkbox" name="service_etapes" value="${e.id}" ${serviceEtapes.includes(e.id) ? 'checked' : ''} class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                        <div>
+                            <div class="font-bold text-sm text-slate-800">Étape ${e.ordre} : ${e.nom}</div>
+                        </div>
+                    </label>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+
+        async function submitServiceEtapes(e) {
+            e.preventDefault();
+            const serviceId = document.getElementById('currentServiceId').value;
+            const checkboxes = document.querySelectorAll('input[name="service_etapes"]:checked');
+            const selectedEtapes = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+            try {
+                const res = await fetch(`/v1/admin/services/${serviceId}/etapes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ etapes: selectedEtapes })
+                });
+                if (res.ok) closeModal('serviceEtapesModal');
+                else alert("Erreur lors de la sauvegarde.");
+            } catch(e) { console.error(e); }
+        }
+
+        async function openEtapeRolesModal(etapeId, etapeName) {
+            document.getElementById('currentEtapeId').value = etapeId;
+            document.getElementById('modalEtapeName').textContent = etapeName;
+            
+            const container = document.getElementById('rolesCheckboxList');
+            container.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">Chargement...</p>';
+            openModal('etapeRolesModal');
+
+            try {
+                const resAll = await fetch('/v1/admin/roles');
+                const allRoles = await resAll.json();
+                
+                const resEtape = await fetch(`/v1/admin/etapes/${etapeId}/roles`);
+                const etapeRoles = await resEtape.json();
+
+                if (allRoles.length === 0) {
+                    container.innerHTML = `<div class="p-4 bg-red-50 text-red-700 rounded-lg text-sm border border-red-200">⚠️ Aucun rôle n'a été créé.</div>`;
+                    return;
+                }
+
+                container.innerHTML = allRoles.map(r => `
+                    <label class="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-lg cursor-pointer hover:bg-blue-50 transition-colors">
+                        <input type="checkbox" name="etape_roles" value="${r.id}" ${etapeRoles.includes(r.id) ? 'checked' : ''} class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                        <div>
+                            <div class="font-bold text-sm text-slate-800">${r.nom}</div>
+                        </div>
+                    </label>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+
+        async function submitEtapeRoles(e) {
+            e.preventDefault();
+            const etapeId = document.getElementById('currentEtapeId').value;
+            const checkboxes = document.querySelectorAll('input[name="etape_roles"]:checked');
+            const selectedRoles = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+            try {
+                const res = await fetch(`/v1/admin/etapes/${etapeId}/roles`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roles: selectedRoles })
+                });
+                if (res.ok) closeModal('etapeRolesModal');
+                else alert("Erreur lors de la sauvegarde.");
+            } catch(e) { console.error(e); }
+        }
+
+        async function saveAdminData(e, table) {
+            e.preventDefault();
+            let payload = {};
+            
+            if (table === 'services') payload = { nom: document.getElementById('services-nom').value, description: document.getElementById('services-description').value };
+            if (table === 'etapes') payload = { nom: document.getElementById('etapes-nom').value, description: document.getElementById('etapes-description').value, ordre: document.getElementById('etapes-ordre').value };
+            if (table === 'roles') payload = { nom: document.getElementById('roles-nom').value, description: document.getElementById('roles-description').value };
+            if (table === 'permissions') payload = { nom: document.getElementById('permissions-nom').value, module: document.getElementById('permissions-module').value };
+            if (table === 'users') payload = { username: document.getElementById('users-username').value, password: document.getElementById('users-password').value, role_id: document.getElementById('users-role').value || null };
+
+            try {
+                const res = await fetch(`/v1/admin/${table}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (res.ok) {
+                    e.target.reset();
+                    loadAdminData(table); // Recharger le tableau
+                } else {
+                    const error = await res.json();
+                    alert("Erreur: " + error.error);
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+        });
+    </script>
+</body>
+</html>
